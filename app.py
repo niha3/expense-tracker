@@ -33,13 +33,36 @@ def close_connection(exception):
     if db is not None:
         db.close()
 
-@app.route('/')
+@app.route('/', methods=['GET', 'POST'])
 def index():
     db = get_db()
-    expenses = db.execute('SELECT id, date, category, description, amount FROM expenses ORDER BY date DESC LIMIT 100').fetchall()
+
+    query = 'SELECT id, date, category, description, amount FROM expenses WHERE 1=1'
+    params = []
+
+    if request.method == 'POST':
+        category = request.form.get('filter_category')
+        start_date = request.form.get('start_date')
+        end_date = request.form.get('end_date')
+
+        if category and category != 'All':
+            query += ' AND category = ?'
+            params.append(category)
+
+        if start_date:
+            query += ' AND date >= ?'
+            params.append(start_date)
+        if end_date:
+            query += ' AND date <= ?'
+            params.append(end_date)
+
+    query += ' ORDER BY date DESC LIMIT 100'
+    expenses = db.execute(query, params).fetchall()
+
     total_row = db.execute('SELECT SUM(amount) as total FROM expenses').fetchone()
     total = total_row['total'] if total_row and total_row['total'] is not None else 0.0
     cat_totals = db.execute('SELECT category, SUM(amount) as total FROM expenses GROUP BY category').fetchall()
+
     return render_template('index.html', expenses=expenses, total=total, cat_totals=cat_totals)
 
 @app.route('/submit', methods=['POST'])

@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Home - Expense Tracker{% endblock %}
+{% block content %}
+<div class="row">
+  <div class="col-md-5">
+    <div class="card mb-3">
+      <div class="card-body">
+        <h5 class="card-title">Add Expense</h5>
+        <form id="expenseForm" method="post" action="{{ url_for('submit') }}">
+          <div class="mb-2">
+            <label class="form-label">Date</label>
+            <input type="date" name="date" id="date" class="form-control" required>
+          </div>
+          <div class="mb-2">
+            <label class="form-label">Category</label>
+            <select name="category" id="category" class="form-select" required>
+              <option value="">Select</option>
+              <option>Food</option>
+              <option>Transport</option>
+              <option>Bills</option>
+              <option>Entertainment</option>
+              <option>Others</option>
+            </select>
+          </div>
+          <div class="mb-2">
+            <label class="form-label">Description</label>
+            <input type="text" name="description" id="description" class="form-control" placeholder="Optional">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Amount</label>
+            <input type="number" step="0.01" name="amount" id="amount" class="form-control" required>
+          </div>
+          <div id="formAlert"></div>
+          <button type="submit" class="btn btn-primary">Add</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-body">
+        <h6>Totals</h6>
+        <p class="mb-1">Total spent: <strong>₹{{ '%.2f' % total }}</strong></p>
+        <h6>By category</h6>
+        <ul class="list-unstyled">
+          {% for c in cat_totals %}
+            <li>{{ c['category'] }} — ₹{{ '%.2f' % c['total'] }}</li>
+          {% else %}
+            <li class="text-muted">No data yet.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-7">
+    <div class="card">
+      <div class="card-body">
+        <h5>Recent expenses</h5>
+
+        <!-- Filter Form -->
+        <form method="post" class="mb-3 row g-2 align-items-end">
+          <div class="col-md-3">
+            <label class="form-label">Category</label>
+            <select name="filter_category" class="form-select">
+              <option>All</option>
+              <option>Food</option>
+              <option>Transport</option>
+              <option>Bills</option>
+              <option>Entertainment</option>
+              <option>Others</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Start Date</label>
+            <input type="date" name="start_date" class="form-control">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">End Date</label>
+            <input type="date" name="end_date" class="form-control">
+          </div>
+          <div class="col-md-3">
+            <button type="submit" class="btn btn-outline-primary">Filter</button>
+            <a href="{{ url_for('index') }}" class="btn btn-outline-secondary">Clear</a>
+          </div>
+        </form>
+
+        <div class="table-responsive">
+          <table class="table table-sm">
+            <thead>
+              <tr><th>Date</th><th>Category</th><th>Description</th><th class="text-end">Amount</th></tr>
+            </thead>
+            <tbody>
+              {% for e in expenses %}
+              <tr>
+                <td>{{ e['date'] }}</td>
+                <td>{{ e['category'] }}</td>
+                <td>{{ e['description'] }}</td>
+                <td class="text-end">₹{{ '%.2f' % e['amount'] }}</td>
+              </tr>
+              {% else %}
+              <tr><td colspan="4" class="text-muted">No expenses yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
