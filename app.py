@@ -1,10 +1,12 @@
-from flask import Flask, render_template, request, redirect, url_for, g
+from flask import Flask, render_template, request, redirect, url_for, g, Response
 import sqlite3
 import os
+import csv
+from io import StringIO
 
 app = Flask(__name__)
 app.config['DATABASE'] = os.path.join(app.root_path, 'expenses.db')
-app.config['SECRET_KEY'] = 'dev'  # only for local dev
+app.config['SECRET_KEY'] = 'dev'
 
 def get_db():
     db = getattr(g, '_database', None)
@@ -36,7 +38,6 @@ def close_connection(exception):
 @app.route('/', methods=['GET', 'POST'])
 def index():
     db = get_db()
-
     query = 'SELECT id, date, category, description, amount FROM expenses WHERE 1=1'
     params = []
 
@@ -48,7 +49,6 @@ def index():
         if category and category != 'All':
             query += ' AND category = ?'
             params.append(category)
-
         if start_date:
             query += ' AND date >= ?'
             params.append(start_date)
@@ -62,7 +62,6 @@ def index():
     total_row = db.execute('SELECT SUM(amount) as total FROM expenses').fetchone()
     total = total_row['total'] if total_row and total_row['total'] is not None else 0.0
     cat_totals = db.execute('SELECT category, SUM(amount) as total FROM expenses GROUP BY category').fetchall()
-
     return render_template('index.html', expenses=expenses, total=total, cat_totals=cat_totals)
 
 @app.route('/submit', methods=['POST'])
@@ -71,7 +70,6 @@ def submit():
     category = request.form.get('category')
     description = request.form.get('description')
     amount = request.form.get('amount')
-    # basic backend validation
     if not date or not category or not amount:
         return redirect(url_for('index'))
     try:
@@ -91,6 +89,14 @@ def success():
     total_row = db.execute('SELECT SUM(amount) as total FROM expenses').fetchone()
     total = total_row['total'] if total_row and total_row['total'] is not None else 0.0
     return render_template('success.html', recent=recent, total=total)
+
+# 🗑️ New route — Delete an expense
+@app.route('/delete/<int:id>', methods=['POST'])
+def delete_expense(id):
+    db = get_db()
+    db.execute('DELETE FROM expenses WHERE id = ?', (id,))
+    db.commit()
+    return redirect(url_for('index'))
 
 if __name__ == '__main__':
     init_db()
