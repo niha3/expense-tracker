@@ -48,6 +48,9 @@
             <li class="text-muted">No data yet.</li>
           {% endfor %}
         </ul>
+
+        <!-- 💾 Download CSV Button -->
+        <a href="{{ url_for('export_csv') }}" class="btn btn-success btn-sm mt-2">Download CSV</a>
       </div>
     </div>
   </div>

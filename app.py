@@ -90,13 +90,34 @@ def success():
     total = total_row['total'] if total_row and total_row['total'] is not None else 0.0
     return render_template('success.html', recent=recent, total=total)
 
-# 🗑️ New route — Delete an expense
+# 🗑️ Delete an expense
 @app.route('/delete/<int:id>', methods=['POST'])
 def delete_expense(id):
     db = get_db()
     db.execute('DELETE FROM expenses WHERE id = ?', (id,))
     db.commit()
     return redirect(url_for('index'))
+
+# 💾 New route — Export expenses to CSV
+@app.route('/export')
+def export_csv():
+    db = get_db()
+    expenses = db.execute('SELECT date, category, description, amount FROM expenses ORDER BY date DESC').fetchall()
+
+    output = StringIO()
+    writer = csv.writer(output)
+    writer.writerow(['Date', 'Category', 'Description', 'Amount'])
+    for e in expenses:
+        writer.writerow([e['date'], e['category'], e['description'], e['amount']])
+
+    csv_data = output.getvalue()
+    output.close()
+
+    return Response(
+        csv_data,
+        mimetype='text/csv',
+        headers={'Content-Disposition': 'attachment;filename=expenses.csv'}
+    )
 
 if __name__ == '__main__':
     init_db()
